@@ -1,4 +1,4 @@
-# NixOS Minimal Config
+# NixOS Graphical Config
 
 - Tmux
 - Neovim
@@ -6,4 +6,4 @@
 - Stow
 - My Dotfiles Repo
 - A user called **rafa**
-- No Desktop Environment
+- Desktop Environment
