@@ -2,7 +2,7 @@
 # your system. Help is available in the configuration.nix(5) man page, on
 # https://search.nixos.org/options and in the NixOS manual (`nixos-help`).
 
-{ config, lib, pkgs, ... }:
+{ config, pkgs, ... }:
 
 {
   imports =
@@ -15,78 +15,88 @@
   boot.loader.efi.canTouchEfiVariables = true;
 
   networking.hostName = "nixos"; # Define your hostname.
-
-  # Configure network connections interactively with nmcli or nmtui.
-  networking.networkmanager.enable = true;
-
-  # Set your time zone.
-  time.timeZone = "America/Costa_Rica";
+  # networking.wireless.enable = true;  # Enables wireless support via wpa_supplicant.
 
   # Configure network proxy if necessary
   # networking.proxy.default = "http://user:password@proxy:port/";
   # networking.proxy.noProxy = "127.0.0.1,localhost,internal.domain";
 
+  # Enable networking
+  networking.networkmanager.enable = true;
+
+  # Set your time zone.
+  time.timeZone = "America/Costa_Rica";
+
   # Select internationalisation properties.
   i18n.defaultLocale = "en_US.UTF-8";
-  # console = {
-  #   font = "Lat2-Terminus16";
-  #   keyMap = "us";
-  #   useXkbConfig = true; # use xkb.options in tty.
-  # };
+
+  i18n.extraLocaleSettings = {
+    LC_ADDRESS = "es_CR.UTF-8";
+    LC_IDENTIFICATION = "es_CR.UTF-8";
+    LC_MEASUREMENT = "es_CR.UTF-8";
+    LC_MONETARY = "es_CR.UTF-8";
+    LC_NAME = "es_CR.UTF-8";
+    LC_NUMERIC = "es_CR.UTF-8";
+    LC_PAPER = "es_CR.UTF-8";
+    LC_TELEPHONE = "es_CR.UTF-8";
+    LC_TIME = "es_CR.UTF-8";
+  };
 
   # Enable the X11 windowing system.
-  # services.xserver.enable = true;
+  # You can disable this if you're only using the Wayland session.
+  services.xserver.enable = true;
 
-
-  
+  # Enable the KDE Plasma Desktop Environment.
+  services.displayManager.sddm.enable = true;
+  services.desktopManager.plasma6.enable = true;
 
   # Configure keymap in X11
-  # services.xserver.xkb.layout = "us";
-  # services.xserver.xkb.options = "eurosign:e,caps:escape";
+  services.xserver.xkb = {
+    layout = "us";
+    variant = "";
+  };
 
   # Enable CUPS to print documents.
-  # services.printing.enable = true;
+  services.printing.enable = true;
 
-  # Enable sound.
-  # services.pulseaudio.enable = true;
-  # OR
-  # services.pipewire = {
-  #   enable = true;
-  #   pulse.enable = true;
-  # };
+  # Enable sound with pipewire.
+  services.pulseaudio.enable = false;
+  security.rtkit.enable = true;
+  services.pipewire = {
+    enable = true;
+    alsa.enable = true;
+    alsa.support32Bit = true;
+    pulse.enable = true;
+    # If you want to use JACK applications, uncomment this
+    # jack.enable = true;
+  };
 
   # Enable touchpad support (enabled default in most desktopManager).
   # services.libinput.enable = true;
 
   # Define a user account. Don't forget to set a password with ‘passwd’.
-  users.users.rafa = {
+  users.users."rafa" = {
     isNormalUser = true;
-    extraGroups = [ "wheel" ]; # Enable ‘sudo’ for the user.
+    description = "rafa";
+    extraGroups = [ "networkmanager" "wheel" ];
     packages = with pkgs; [
-      tree
+      kdePackages.kate
+    #  thunderbird
     ];
   };
 
-  # programs.firefox.enable = true;
+  # Install firefox.
+  programs.firefox.enable = true;
+
+  # Allow unfree packages
+  nixpkgs.config.allowUnfree = true;
 
   # List packages installed in system profile.
   # You can use https://search.nixos.org/ to find more packages (and options).
-  environment.systemPackages = with pkgs; [
-    vim # Do not forget to add an editor to edit configuration.nix! The Nano editor is also installed by default.
-    git
-    lazygit
-    neovim
-    wget
-    fastfetch
-    stow
-    xclip
-    wl-clipboard
-    tmux
-  ];
-
-  fonts.packages = with pkgs; [
-    nerd-fonts.jetbrains-mono # incluye las variantes Nerd Font / Mono
-  ];
+  # environment.systemPackages = with pkgs; [
+  #   vim # Do not forget to add an editor to edit configuration.nix! The Nano editor is also installed by default.
+  #   wget
+  # ];
 
   # Some programs need SUID wrappers, can be configured further or are
   # started in user sessions.
@@ -106,35 +116,6 @@
   # networking.firewall.allowedUDPPorts = [ ... ];
   # Or disable the firewall altogether.
   networking.firewall.enable = false;
-
-  systemd.user.services.clone-dotfiles = {
-    description = "Clone .dotfiles repository for user";
-    wantedBy = [ "default.target" ];
-    after = [ "network-online.target" ];
-    wants = [ "network-online.target" ];
-  
-    path = with pkgs; [ git ];
-  
-    serviceConfig = {
-      Type = "oneshot";
-      RemainAfterExit = true;
-    };
-  
-    script = ''
-      DOTFILES_DIR="$HOME/.dotfiles"
-      REPO_URL="https://github.com/rafalfaro18/.dotfiles.git"
-  
-      if [ ! -d "$DOTFILES_DIR" ]; then
-        git clone --recurse-submodules "$REPO_URL" "$DOTFILES_DIR"
-      fi
-
-      TPM_DIR="$HOME/.tmux/plugins/tpm"
-      if [ ! -d "$TPM_DIR" ]; then
-        mkdir -p "$HOME/.tmux/plugins"
-        git clone https://github.com/tmux-plugins/tpm "$TPM_DIR"
-      fi
-    '';
-  };
 
   # Copy the NixOS configuration file and link it from the resulting system
   # (/run/current-system/configuration.nix). This is useful in case you
