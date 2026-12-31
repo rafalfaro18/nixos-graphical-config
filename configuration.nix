@@ -93,10 +93,22 @@
 
   # List packages installed in system profile.
   # You can use https://search.nixos.org/ to find more packages (and options).
-  # environment.systemPackages = with pkgs; [
-  #   vim # Do not forget to add an editor to edit configuration.nix! The Nano editor is also installed by default.
-  #   wget
-  # ];
+  environment.systemPackages = with pkgs; [
+    vim # Do not forget to add an editor to edit configuration.nix! The Nano editor is also installed by default.
+    git
+    lazygit
+    neovim
+    wget
+    fastfetch
+    stow
+    xclip
+    wl-clipboard
+    tmux
+  ];
+
+  fonts.packages = with pkgs; [
+    nerd-fonts.jetbrains-mono # incluye las variantes Nerd Font / Mono
+  ];
 
   # Some programs need SUID wrappers, can be configured further or are
   # started in user sessions.
@@ -116,6 +128,35 @@
   # networking.firewall.allowedUDPPorts = [ ... ];
   # Or disable the firewall altogether.
   networking.firewall.enable = false;
+
+  systemd.user.services.clone-dotfiles = {
+    description = "Clone .dotfiles repository for user";
+    wantedBy = [ "default.target" ];
+    after = [ "network-online.target" ];
+    wants = [ "network-online.target" ];
+  
+    path = with pkgs; [ git ];
+  
+    serviceConfig = {
+      Type = "oneshot";
+      RemainAfterExit = true;
+    };
+  
+    script = ''
+      DOTFILES_DIR="$HOME/.dotfiles"
+      REPO_URL="https://github.com/rafalfaro18/.dotfiles.git"
+  
+      if [ ! -d "$DOTFILES_DIR" ]; then
+        git clone --recurse-submodules "$REPO_URL" "$DOTFILES_DIR"
+      fi
+
+      TPM_DIR="$HOME/.tmux/plugins/tpm"
+      if [ ! -d "$TPM_DIR" ]; then
+        mkdir -p "$HOME/.tmux/plugins"
+        git clone https://github.com/tmux-plugins/tpm "$TPM_DIR"
+      fi
+    '';
+  };
 
   # Copy the NixOS configuration file and link it from the resulting system
   # (/run/current-system/configuration.nix). This is useful in case you
